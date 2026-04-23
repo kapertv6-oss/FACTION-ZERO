@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FACTION ZERO | HQ</title>
+    <style>
+        :root {
+            --orange: #CC5500;
+            --orange-bright: #ff6a00;
+            --bg: #050505;
+            --panel: rgba(15, 15, 15, 0.98);
+            --font: 'Courier New', monospace;
+        }
+
+        * { box-sizing: border-box; }
+        body { background: var(--bg); color: #ccc; font-family: var(--font); margin: 0; overflow-x: hidden; text-transform: uppercase; }
+
+        /* ЭФФЕКТЫ */
+        .scanlines { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%); background-size: 100% 4px; z-index: 1000; pointer-events: none; }
+        .glow-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), rgba(204, 85, 0, 0.15) 0%, transparent 50%); z-index: -1; }
+        
+        .container { max-width: 800px; margin: 0 auto; padding: 0 15px; }
+
+        /* HEADER */
+        header { padding: 20px 0; display: flex; justify-content: space-between; border-bottom: 2px solid var(--orange); align-items: center; }
+        .user-pill { display: flex; align-items: center; gap: 10px; cursor: pointer; border: 1px solid var(--orange); padding: 5px 10px; background: rgba(204,85,0,0.1); }
+        .avatar-circle { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--orange); object-fit: cover; background: #000; }
+
+        /* NEWS & COMMENTS */
+        .news-item { border: 1px solid #333; padding: 15px; margin-bottom: 30px; background: rgba(255,255,255,0.02); }
+        .news-img { width: 100%; height: auto; border: 1px solid #444; margin: 15px 0; }
+        
+        .comments-section { margin-top: 20px; border-top: 1px solid #222; padding-top: 15px; }
+        .comment-item { display: flex; gap: 10px; margin-bottom: 12px; align-items: flex-start; }
+        .comment-ava { width: 25px; height: 25px; border-radius: 50%; border: 1px solid var(--orange); flex-shrink: 0; }
+        .comment-content { font-size: 12px; text-transform: none; background: rgba(255,255,255,0.03); padding: 8px; width: 100%; }
+
+        /* PIN LOCK */
+        #pin-lock { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 2000; flex-direction: column; align-items: center; justify-content: center; }
+        .numpad { display: grid; grid-template-columns: repeat(3, 70px); gap: 15px; margin-top: 20px; }
+        .num-btn { width: 70px; height: 70px; border: 1px solid var(--orange); color: var(--orange); display: flex; align-items: center; justify-content: center; font-size: 24px; cursor: pointer; }
+
+        /* MODALS */
+        .modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: var(--panel); border: 2px solid var(--orange); padding: 25px; z-index: 1200; width: 90%; max-width: 400px; text-align: center; }
+        .overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 1150; }
+        .btn { background: var(--orange); color: #000; border: none; padding: 12px; font-weight: 900; cursor: pointer; width: 100%; margin-top: 10px; font-family: inherit; }
+        input, textarea { width: 100%; background: #000; border: 1px solid #333; color: var(--orange); padding: 12px; margin-top: 10px; font-family: inherit; }
+
+        .side-menu { position: fixed; top: 0; right: -100%; width: 300px; height: 100%; background: var(--panel); border-left: 2px solid var(--orange); z-index: 1050; transition: 0.4s; padding: 80px 20px; }
+        .side-menu.active { right: 0; }
+    </style>
+</head>
+<body>
+
+<div class="scanlines"></div>
+<div class="glow-bg" id="glow"></div>
+
+<!-- PIN LOCK SCREEN -->
+<div id="pin-lock">
+    <div style="color: var(--orange); margin-bottom: 10px;">ADMIN ACCESS CODE</div>
+    <div id="pin-view" style="font-size: 32px; color: var(--orange); letter-spacing: 10px;">_____</div>
+    <div class="numpad">
+        <div class="num-btn" onclick="pressNum('1')">1</div><div class="num-btn" onclick="pressNum('2')">2</div><div class="num-btn" onclick="pressNum('3')">3</div>
+        <div class="num-btn" onclick="pressNum('4')">4</div><div class="num-btn" onclick="pressNum('5')">5</div><div class="num-btn" onclick="pressNum('6')">6</div>
+        <div class="num-btn" onclick="pressNum('7')">7</div><div class="num-btn" onclick="pressNum('8')">8</div><div class="num-btn" onclick="pressNum('9')">9</div>
+        <div class="num-btn" style="border:none"></div><div class="num-btn" onclick="pressNum('0')">0</div><div class="num-btn" onclick="clearPin()" style="font-size:12px">CLR</div>
+    </div>
+</div>
+
+<div class="container">
+    <header>
+        <div onclick="toggleMenu()" style="cursor:pointer; border:1px solid var(--orange); padding:5px 10px;">MENU</div>
+        <div class="user-pill" onclick="openModal('profile-modal')">
+            <img src="" id="h-ava" class="avatar-circle" style="display:none">
+            <span id="h-name">RECRUIT</span>
+        </div>
+    </header>
+
+    <div class="side-menu" id="side-menu">
+        <div style="padding: 15px; border-bottom: 1px solid #222; cursor:pointer" onclick="toggleMenu(); showSection('main')">ГЛАВНАЯ</div>
+        <div style="padding: 15px; border-bottom: 1px solid #222; cursor:pointer" onclick="toggleMenu(); showSection('news')">НОВОСТИ</div>
+        <div id="admin-tools" style="display:none; border-top: 1px solid var(--orange); margin-top: 20px;">
+            <div style="padding: 15px; color: var(--orange); cursor:pointer" onclick="openModal('news-modal')">+ НОВЫЙ ПОСТ</div>
+        </div>
+    </div>
+
+    <section id="sec-main" style="padding-top: 60px; text-align: center;">
+        <h1 style="color:var(--orange); letter-spacing: 5px;">FACTION ZERO</h1>
+        <p style="opacity: 0.5;">PRE-ALPHA HQ</p>
+    </section>
+
+    <section id="sec-news" style="display:none; padding-top: 40px;">
+        <h2 style="color: var(--orange); border-bottom: 2px solid var(--orange); padding-bottom: 10px;">ЛЕНТА НОВОСТЕЙ</h2>
+        <div id="news-container"></div>
+    </section>
+</div>
+
+<div class="overlay" id="overlay" onclick="closeAllModals()"></div>
+
+<!-- MODAL: PROFILE -->
+<div class="modal" id="profile-modal">
+    <h3 style="color: var(--orange);">ПРОФИЛЬ</h3>
+    <div style="width:80px; height:80px; border:1px solid var(--orange); margin:0 auto 15px; overflow:hidden; cursor:pointer" onclick="document.getElementById('ava-in').click()">
+        <img id="p-ava" style="width:100%; height:100%; object-fit:cover; display:none">
+        <div id="ava-txt" style="padding-top:30px; font-size:10px">ФОТО</div>
+    </div>
+    <input type="file" id="ava-in" hidden accept="image/*" onchange="uploadAva(this)">
+    <input type="text" id="u-input" onchange="checkAdmin(this.value)" placeholder="ПОЗЫВНОЙ">
+    <button class="btn" onclick="closeAllModals()">ЗАКРЫТЬ</button>
+</div>
+
+<!-- MODAL: NEWS -->
+<div class="modal" id="news-modal">
+    <h3 style="color: var(--orange);">НОВЫЙ ПОСТ</h3>
+    <input type="text" id="news-title" placeholder="ЗАГОЛОВОК">
+    <textarea id="news-text" rows="4" placeholder="ТЕКСТ"></textarea>
+    <input type="file" id="news-img-in" accept="image/*">
+    <button class="btn" onclick="saveNews()">ОПУБЛИКОВАТЬ</button>
+</div>
+
+<script>
+    const ADMIN_NAME = "Admin Faction Zero Team";
+    const PIN = "22441";
+    let curPin = "";
+    
+    let state = {
+        name: localStorage.getItem('fn') || "RECRUIT",
+        ava: localStorage.getItem('fa') || "",
+        isAdmin: JSON.parse(localStorage.getItem('f_admin')) || false,
+        news: JSON.parse(localStorage.getItem('f_news_v3')) || []
+    };
+
+    function init() {
+        document.getElementById('h-name').innerText = state.name;
+        document.getElementById('u-input').value = state.name;
+        if(state.ava) {
+            document.getElementById('h-ava').src = state.ava; document.getElementById('h-ava').style.display = 'block';
+            document.getElementById('p-ava').src = state.ava; document.getElementById('p-ava').style.display = 'block';
+            document.getElementById('ava-txt').style.display = 'none';
+        }
+        if(state.isAdmin) document.getElementById('admin-tools').style.display = 'block';
+        if(state.news.length === 0) {
+            state.news.push({ id: 1, title: "СВЯЗЬ УСТАНОВЛЕНА", text: "Добро пожаловать в Faction Zero. Мы начинаем путь.", img: "", date: new Date().toLocaleString(), likes: 5, comments: [] });
+        }
+        renderNews();
+    }
+
+    function checkAdmin(v) {
+        if(v === ADMIN_NAME && !state.isAdmin) { curPin = ""; document.getElementById('pin-lock').style.display = 'flex'; }
+        else { state.name = v; localStorage.setItem('fn', v); init(); }
+    }
+
+    function pressNum(n) {
+        if(curPin.length < 5) {
+            curPin += n; document.getElementById('pin-view').innerText = "*".repeat(curPin.length);
+            if(curPin === PIN) {
+                state.isAdmin = true; state.name = ADMIN_NAME;
+                localStorage.setItem('f_admin', true); localStorage.setItem('fn', ADMIN_NAME);
+                document.getElementById('pin-lock').style.display = 'none'; init();
+            } else if(curPin.length === 5) clearPin();
+        }
+    }
+    function clearPin() { curPin = ""; document.getElementById('pin-view').innerText = "_____"; }
+
+    function uploadAva(el) {
+        const rd = new FileReader();
+        rd.onload = (e) => { state.ava = e.target.result; localStorage.setItem('fa', state.ava); init(); };
+        rd.readAsDataURL(el.files[0]);
+    }
+
+    async function saveNews() {
+        const t = document.getElementById('news-title').value, tx = document.getElementById('news-text').value, f = document.getElementById('news-img-in').files[0];
+        let img = ""; if(f) img = await new Promise(r => { const rd = new FileReader(); rd.onload = e => r(e.target.result); rd.readAsDataURL(f); });
+        state.news.unshift({ id: Date.now(), title: t, text: tx, img, date: new Date().toLocaleString(), likes: 0, comments: [] });
+        localStorage.setItem('f_news_v3', JSON.stringify(state.news)); location.reload();
+    }
+
+    function renderNews() {
+        document.getElementById('news-container').innerHTML = state.news.map(n => `
+            <div class="news-item">
+                <div style="font-size:10px; color:#555">${n.date}</div>
+                <h3 style="color:var(--orange); margin:10px 0">${n.title}</h3>
+                <p style="text-transform:none; font-size:13px">${n.text}</p>
+                ${n.img ? `<img src="${n.img}" class="news-img">` : ''}
+                <div style="color:var(--orange); cursor:pointer" onclick="like(${n.id})">🔥 ${n.likes}</div>
+                <div class="comments-section">
+                    <div id="c-list-${n.id}">${n.comments.map(c => `
+                        <div class="comment-item">
+                            <img src="${c.ava || ''}" class="comment-ava" style="display:${c.ava?'block':'none'}">
+                            <div class="comment-content"><b style="color:var(--orange)">${c.user}:</b> ${c.text}</div>
+                        </div>`).join('')}
+                    </div>
+                    <div style="display:flex; gap:5px; margin-top:10px">
+                        <input type="text" id="ci-${n.id}" placeholder="МНЕНИЕ..." style="margin:0; font-size:10px">
+                        <button class="btn" style="margin:0; width:60px" onclick="addComm(${n.id})">OK</button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function like(id) { 
+        const p = state.news.find(x => x.id === id); p.likes++; 
+        localStorage.setItem('f_news_v3', JSON.stringify(state.news)); renderNews(); 
+    }
+
+    function addComm(id) {
+        const i = document.getElementById(`ci-${id}`); if(!i.value) return;
+        const p = state.news.find(x => x.id === id);
+        p.comments.push({ user: state.name, text: i.value, ava: state.ava });
+        localStorage.setItem('f_news_v3', JSON.stringify(state.news)); renderNews();
+    }
+
+    function toggleMenu() { document.getElementById('side-menu').classList.toggle('active'); }
+    function openModal(id) { document.getElementById(id).style.display = 'block'; document.getElementById('overlay').style.display = 'block'; }
+    function closeAllModals() { document.querySelectorAll('.modal, .overlay').forEach(el => el.style.display = 'none'); }
+    function showSection(s) { document.getElementById('sec-main').style.display = s==='main'?'block':'none'; document.getElementById('sec-news').style.display = s==='news'?'block':'none'; }
+
+    document.addEventListener('mousemove', e => {
+        document.getElementById('glow').style.setProperty('--x', e.clientX + 'px');
+        document.getElementById('glow').style.setProperty('--y', e.clientY + 'px');
+    });
+
+    init();
+</script>
+</body>
+</html>
